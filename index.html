@@ -52,7 +52,7 @@ th{color:var(--muted);font-size:12px}.badge{display:inline-block;padding:2px 9px
       <button data-tab="dashboard" class="active">總覽</button>
       <button data-tab="customers">客戶</button>
       <button data-tab="applications">申請案件</button>
-      <button data-tab="search">綜合查詢</button>
+      <button data-tab="search">快速查詢</button>
       <button data-tab="activity">活動紀錄</button>
     </nav>
     <div style="display:flex;gap:8px;align-items:center">
@@ -99,11 +99,11 @@ th{color:var(--muted);font-size:12px}.badge{display:inline-block;padding:2px 9px
       </table></div>
     </div>
     <div class="tab" id="tab-search" style="display:none">
-      <h1>綜合查詢</h1>
-      <div class="toolbar"><input id="search-q" placeholder="輸入關鍵字，同時查詢客戶與申請案件"><button class="primary" id="search-btn">查詢</button></div>
+      <h1>快速查詢</h1><p class="muted">打公司名、聯絡人、電話、Email 或編號，邊打邊出結果，點卡片看完整資料。</p>
+      <div class="toolbar"><input id="search-q" placeholder="例如：SoftBank、JETRO、是方、電話、NCG-C-0001" autocomplete="off" style="font-size:18px;padding:14px"><button class="primary" id="search-btn">查詢</button></div>
       <div class="grid cols2">
-        <div class="card"><h2>客戶結果</h2><div id="search-customers"></div></div>
-        <div class="card"><h2>申請結果</h2><div id="search-apps"></div></div>
+        <div class="card"><h2>公司</h2><div id="search-customers"></div></div>
+        <div class="card"><h2>申請案件</h2><div id="search-apps"></div></div>
       </div>
     </div>
     <div class="tab" id="tab-activity" style="display:none">
@@ -334,18 +334,17 @@ $("app-form").addEventListener("submit", async e=>{
   await logActivity(id?"更新申請":"建立申請","application",data.id,data.title);
   $("app-modal").style.display="none"; showMsg("app-msg","申請已儲存。",true); reloadAll();
 });
-async function runSearch(){
-  const q=$("search-q").value.trim(); if(!q) return;
-  const like=`%${q.replace(/[%_]/g,"")}%`;
-  const [c,a]=await Promise.all([
-    sb.from("customers").select("*").or(`company.ilike.${like},contact_name.ilike.${like},email.ilike.${like},notes.ilike.${like}`).limit(50),
-    sb.from("applications").select("*, customers(company)").or(`title.ilike.${like},spec.ilike.${like}`).limit(50),
-  ]);
-  $("search-customers").innerHTML = c.data?.length ? c.data.map(x=>`<p><b>${esc(x.company)}</b> ${letterBadge(x.letter_status)}<br><span class="muted">${esc(x.next_action||"")}</span></p>`).join("") : '<p class="muted">無結果。</p>';
-  $("search-apps").innerHTML = a.data?.length ? a.data.map(x=>`<p><b>${esc(x.title)}</b> ${statusBadge(x.status)}<br><span class="muted">${esc(x.customers?.company||"")}</span></p>`).join("") : '<p class="muted">無結果。</p>';
+function runSearch(){
+  const q=$("search-q").value.trim().toLowerCase();
+  if(!q){ $("search-customers").innerHTML='<p class="muted">輸入關鍵字開始查詢。</p>'; $("search-apps").innerHTML=""; return; }
+  const cs=customers.filter(c=>[c.company,c.contact_name,c.email,c.phone,c.code,c.country,c.customer_type,c.next_action,c.notes].join(" ").toLowerCase().includes(q)).slice(0,20);
+  const as=applications.filter(a=>[a.title,a.spec,a.customers?.company].join(" ").toLowerCase().includes(q)).slice(0,20);
+  $("search-customers").innerHTML = cs.length ? cs.map(x=>`<div class="card" style="margin-bottom:10px;cursor:pointer" data-cust-edit="${x.id}"><b style="font-size:16px">${esc(x.company)}</b> ${letterBadge(x.letter_status)} <span class="badge">${esc(x.status)}</span><br><span class="muted">${esc(x.contact_name||"")} ${esc(x.phone||"")} ${esc(x.email||"")}</span><br>${esc(x.next_action||"")}</div>`).join("") : '<p class="muted">找不到公司，換個關鍵字試試。</p>';
+  $("search-apps").innerHTML = as.length ? as.map(x=>`<p><b>${esc(x.title)}</b> ${statusBadge(x.status)}<br><span class="muted">${esc(x.customers?.company||"")}</span></p>`).join("") : '<p class="muted">無申請案件。</p>';
+  $("search-customers").querySelectorAll("[data-cust-edit]").forEach(el=>el.onclick=()=>openCustomer(customers.find(c=>c.id===el.dataset.custEdit)));
 }
 $("search-btn").addEventListener("click",runSearch);
-$("search-q").addEventListener("keydown",e=>{ if(e.key==="Enter") runSearch(); });
+$("search-q").addEventListener("input",runSearch);
 async function renderActivity(){
   const {data,error}=await sb.from("activity_log").select("*").order("created_at",{ascending:false}).limit(100);
   if(error) return;
