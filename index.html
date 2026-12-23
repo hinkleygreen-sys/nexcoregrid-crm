@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NexCoreGrid 客戶管理系統</title>
+<style>
+:root{--teal:#0b5563;--teal2:#0e7490;--gold:#c9a227;--bg:#f4f7f8;--card:#fff;--text:#16323a;--muted:#64748b;--border:#dbe5e8;--danger:#b91c1c;--ok:#15803d}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text)}
+button{cursor:pointer;border:1px solid var(--border);background:#fff;border-radius:8px;padding:8px 14px;font-size:14px}
+button.primary{background:var(--teal);color:#fff;border-color:var(--teal)}button.danger{color:var(--danger)}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fff}
+label{font-size:13px;color:var(--muted);display:block;margin:0 0 4px}.field{margin-bottom:12px}
+.grid{display:grid;gap:16px}.cols2{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.cols4{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+.stat{font-size:32px;font-weight:700;color:var(--teal)}.stat-label{color:var(--muted);font-size:13px}
+header{background:var(--teal);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.logo{font-weight:900;letter-spacing:.12em}.logo span{color:var(--gold)}.logo small{display:block;letter-spacing:.3em;font-weight:500;font-size:10px}
+nav{display:flex;gap:8px;flex-wrap:wrap}nav button{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}nav button.active{background:#fff;color:var(--teal)}
+main{max-width:1180px;margin:0 auto;padding:20px}h1{font-size:22px}h2{font-size:17px;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-size:12px}.badge{display:inline-block;padding:2px 9px;border-radius:999px;background:#e0f2f7;color:var(--teal);font-size:12px;white-space:nowrap}
+.badge.gold{background:#fdf3d7;color:#8a6d00}.badge.red{background:#fee2e2;color:var(--danger)}.badge.green{background:#dcfce7;color:var(--ok)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.toolbar>*{flex:1;min-width:150px}.toolbar button{flex:0 0 auto}
+.modal-bg{position:fixed;inset:0;background:rgba(10,30,36,.55);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;z-index:50}
+.modal{background:#fff;border-radius:16px;max-width:720px;width:100%;padding:22px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr}table{font-size:13px}.hide-m{display:none}}
+#login-view{max-width:420px;margin:8vh auto;padding:0 16px}.msg{padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:14px;display:none}
+.msg.err{background:#fee2e2;color:var(--danger);display:block}.msg.ok{background:#dcfce7;color:var(--ok);display:block}
+.muted{color:var(--muted);font-size:13px}.row-actions{display:flex;gap:6px;flex-wrap:wrap}.row-actions button{padding:5px 10px;font-size:13px}
+</style>
+</head>
+<body>
+<section id="login-view">
+  <div class="card">
+    <div class="logo" style="color:var(--teal);font-size:24px">NEXCORE<span>GRID</span><small>CUSTOMER MANAGEMENT</small></div>
+    <h1>客戶管理系統登入</h1>
+    <div id="login-msg" class="msg"></div>
+    <form id="login-form">
+      <div class="field"><label>Email</label><input id="login-email" type="email" required autocomplete="username"></div>
+      <div class="field"><label>密碼</label><input id="login-password" type="password" required autocomplete="current-password"></div>
+      <button class="primary" style="width:100%" type="submit">登入</button>
+    </form>
+    <p class="muted">帳號由管理員邀請建立。如需帳號請聯絡 Rax / Tigar。</p>
+  </div>
+</section>
+
+<section id="app-view" style="display:none">
+  <header>
+    <div class="logo">NEXCORE<span>GRID</span><small>CUSTOMER MANAGEMENT</small></div>
+    <nav id="main-nav">
+      <button data-tab="dashboard" class="active">總覽</button>
+      <button data-tab="customers">客戶</button>
+      <button data-tab="applications">申請案件</button>
+      <button data-tab="search">綜合查詢</button>
+      <button data-tab="activity">活動紀錄</button>
+    </nav>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span id="user-label" style="font-size:13px"></span>
+      <button id="logout-btn">登出</button>
+    </div>
+  </header>
+  <main>
+    <div id="app-msg" class="msg"></div>
+    <div class="tab" id="tab-dashboard">
+      <h1>總覽</h1>
+      <div class="grid cols4" id="stats"></div>
+      <div class="grid cols2" style="margin-top:16px">
+        <div class="card"><h2>待寄出的聯絡信</h2><div id="dash-letters"></div></div>
+        <div class="card"><h2>優先 1 下一步</h2><div id="dash-priority"></div></div>
+        <div class="card"><h2>待處理申請</h2><div id="dash-apps"></div></div>
+        <div class="card"><h2>近期活動</h2><div id="dash-activity"></div></div>
+      </div>
+    </div>
+    <div class="tab" id="tab-customers" style="display:none">
+      <h1>客戶</h1>
+      <div class="toolbar">
+        <input id="cust-q" placeholder="搜尋公司／聯絡人／Email">
+        <select id="cust-priority"><option value="">全部優先級</option><option value="1">優先 1</option><option value="2">優先 2</option></select>
+        <select id="cust-letter"><option value="">全部聯絡信狀態</option><option>未寫</option><option>已寫好未寄出</option><option>已寄出</option><option>已回覆</option></select>
+        <select id="cust-status"><option value="">全部狀態</option><option>潛在客戶</option><option>聯絡中</option><option>洽談中</option><option>已成交</option><option>暫停</option><option>已結束</option></select>
+        <button class="primary" id="cust-new">＋ 新增客戶</button>
+      </div>
+      <div class="card" style="overflow:auto"><table>
+        <thead><tr><th>公司</th><th class="hide-m">國家／類型</th><th>優先級</th><th>聯絡信</th><th class="hide-m">下一步</th><th>狀態</th><th></th></tr></thead>
+        <tbody id="cust-rows"></tbody>
+      </table></div>
+    </div>
+    <div class="tab" id="tab-applications" style="display:none">
+      <h1>申請案件</h1>
+      <div class="toolbar">
+        <input id="app-q" placeholder="搜尋標題／公司">
+        <select id="app-status"><option value="">全部審核狀態</option><option>待審核</option><option>審核中</option><option>已核准</option><option>已退回</option><option>已完成</option></select>
+        <button class="primary" id="app-new">＋ 新增申請</button>
+      </div>
+      <div class="card" style="overflow:auto"><table>
+        <thead><tr><th>標題</th><th>客戶</th><th class="hide-m">類型</th><th>狀態</th><th class="hide-m">建立日</th><th>審核操作</th></tr></thead>
+        <tbody id="app-rows"></tbody>
+      </table></div>
+    </div>
+    <div class="tab" id="tab-search" style="display:none">
+      <h1>綜合查詢</h1>
+      <div class="toolbar"><input id="search-q" placeholder="輸入關鍵字，同時查詢客戶與申請案件"><button class="primary" id="search-btn">查詢</button></div>
+      <div class="grid cols2">
+        <div class="card"><h2>客戶結果</h2><div id="search-customers"></div></div>
+        <div class="card"><h2>申請結果</h2><div id="search-apps"></div></div>
+      </div>
+    </div>
+    <div class="tab" id="tab-activity" style="display:none">
+      <h1>活動紀錄</h1>
+      <div class="card" style="overflow:auto"><table>
+        <thead><tr><th>時間</th><th>操作者</th><th>動作</th><th>內容</th></tr></thead>
+        <tbody id="activity-rows"></tbody>
+      </table></div>
+    </div>
+  </main>
+</section>
+
+<div class="modal-bg" id="cust-modal"><div class="modal">
+  <h2 id="cust-form-title">新增客戶</h2>
+  <form id="cust-form"><input type="hidden" id="cf-id">
+    <div class="form-grid">
+      <div class="field"><label>公司 *</label><input id="cf-company" required></div>
+      <div class="field"><label>聯絡人</label><input id="cf-contact_name"></div>
+      <div class="field"><label>Email（可留空，填寫不可重複）</label><input id="cf-email" type="email"></div>
+      <div class="field"><label>電話</label><input id="cf-phone"></div>
+      <div class="field"><label>國家</label><input id="cf-country"></div>
+      <div class="field"><label>類型</label><input id="cf-customer_type" placeholder="投資機構／營運商／政府…"></div>
+      <div class="field"><label>產業</label><input id="cf-industry"></div>
+      <div class="field"><label>狀態</label><select id="cf-status"><option>潛在客戶</option><option>聯絡中</option><option>洽談中</option><option>已成交</option><option>暫停</option><option>已結束</option></select></div>
+      <div class="field"><label>優先級</label><select id="cf-priority"><option value="">未定</option><option value="1">優先 1</option><option value="2">優先 2</option></select></div>
+      <div class="field"><label>聯絡信狀態</label><select id="cf-letter_status"><option>未寫</option><option>已寫好未寄出</option><option>已寄出</option><option>已回覆</option></select></div>
+      <div class="field"><label>下次追蹤日</label><input id="cf-follow_up_date" type="date"></div>
+      <div class="field"><label>聯絡入口</label><input id="cf-contact_entry" placeholder="官網表單／轉介／電話…"></div>
+    </div>
+    <div class="field"><label>下一步行動</label><input id="cf-next_action"></div>
+    <div class="field"><label>備註</label><textarea id="cf-notes" rows="3"></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" data-close="cust-modal">取消</button>
+      <button class="primary" type="submit">儲存</button>
+    </div>
+  </form>
+</div></div>
+
+<div class="modal-bg" id="app-modal"><div class="modal">
+  <h2 id="app-form-title">新增申請</h2>
+  <form id="app-form"><input type="hidden" id="af-id">
+    <div class="form-grid">
+      <div class="field"><label>客戶 *</label><select id="af-customer_id" required></select></div>
+      <div class="field"><label>類型</label><select id="af-app_type"><option>液冷 CDU</option><option>BESS</option><option>GPU 雲端</option><option>其他</option></select></div>
+      <div class="field"><label>優先級</label><select id="af-priority"><option value="">未定</option><option value="1">優先 1</option><option value="2">優先 2</option></select></div>
+      <div class="field"><label>時程</label><input id="af-schedule"></div>
+    </div>
+    <div class="field"><label>標題 *</label><input id="af-title" required></div>
+    <div class="field"><label>規格／需求說明</label><textarea id="af-spec" rows="3"></textarea></div>
+    <div class="field"><label>審核備註</label><textarea id="af-review_note" rows="2"></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" data-close="app-modal">取消</button>
+      <button class="primary" type="submit">儲存</button>
+    </div>
+  </form>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let sb = null, user = null, profile = null, customers = [], applications = [];
+function showMsg(id, text, ok=false){ const el=$(id); el.textContent=text; el.className="msg "+(ok?"ok":"err"); if(ok) setTimeout(()=>el.className="msg",3500); }
+function fmtDate(s){ return s ? new Date(s).toLocaleString("zh-TW",{hour12:false}) : ""; }
+async function logActivity(action, entityType, entityId, detail){
+  await sb.from("activity_log").insert({actor_id:user.id, actor_name:profile?.display_name||user.email, action, entity_type:entityType, entity_id:entityId||null, detail});
+}
+function init(){
+  const cfg = window.NCG_CONFIG || {};
+  if(!cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes("YOUR-PROJECT")){
+    showMsg("login-msg","尚未設定 Supabase：請先編輯 config.js 填入 SUPABASE_URL 與 SUPABASE_ANON_KEY。");
+    return;
+  }
+  sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  sb.auth.getSession().then(({data})=>{ if(data.session) enterApp(data.session.user); });
+  sb.auth.onAuthStateChange((_e, session)=>{ if(session) enterApp(session.user); });
+}
+$("login-form").addEventListener("submit", async e=>{
+  e.preventDefault();
+  if(!sb) return;
+  const {error} = await sb.auth.signInWithPassword({email:$("login-email").value.trim(), password:$("login-password").value});
+  if(error) showMsg("login-msg","登入失敗："+error.message);
+});
+$("logout-btn").addEventListener("click", async ()=>{ await sb.auth.signOut(); location.reload(); });
+async function enterApp(u){
+  if(user && user.id===u.id) return;
+  user = u;
+  const {data} = await sb.from("profiles").select("*").eq("id",u.id).single();
+  profile = data || {display_name:u.email, role:"member"};
+  $("user-label").textContent = `${profile.display_name||u.email}（${profile.role==="admin"?"管理員":"成員"}）`;
+  $("login-view").style.display="none"; $("app-view").style.display="block";
+  await reloadAll();
+}
+async function reloadAll(){
+  const [c,a] = await Promise.all([
+    sb.from("customers").select("*").order("priority",{ascending:true,nullsFirst:false}).order("company"),
+    sb.from("applications").select("*, customers(company)").order("created_at",{ascending:false}),
+  ]);
+  if(c.error) return showMsg("app-msg","讀取客戶失敗："+c.error.message);
+  if(a.error) return showMsg("app-msg","讀取申請失敗："+a.error.message);
+  customers = c.data||[]; applications = a.data||[];
+  renderDashboard(); renderCustomers(); renderApplications(); renderActivity();
+}
+$("main-nav").addEventListener("click", e=>{
+  const btn = e.target.closest("button[data-tab]"); if(!btn) return;
+  document.querySelectorAll("#main-nav button").forEach(b=>b.classList.toggle("active",b===btn));
+  document.querySelectorAll(".tab").forEach(t=>t.style.display = t.id==="tab-"+btn.dataset.tab ? "block":"none");
+  if(btn.dataset.tab==="activity") renderActivity();
+});
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$(b.dataset.close).style.display="none"));
+function renderDashboard(){
+  const letters = customers.filter(c=>c.letter_status==="已寫好未寄出");
+  const p1 = customers.filter(c=>c.priority===1);
+  const pending = applications.filter(a=>["待審核","審核中"].includes(a.status));
+  $("stats").innerHTML = [["客戶總數",customers.length],["優先 1 客戶",p1.length],["待寄聯絡信",letters.length],["待處理申請",pending.length]]
+    .map(([l,v])=>`<div class="card"><div class="stat">${v}</div><div class="stat-label">${l}</div></div>`).join("");
+  $("dash-letters").innerHTML = letters.length ? letters.map(c=>`<p>${esc(c.company)} <button data-letter-sent="${c.id}">標記已寄出</button></p>`).join("") : '<p class="muted">沒有待寄出的聯絡信。</p>';
+  $("dash-priority").innerHTML = p1.length ? p1.slice(0,10).map(c=>`<p><b>${esc(c.company)}</b><br><span class="muted">${esc(c.next_action||"—")}</span></p>`).join("") : '<p class="muted">尚無優先 1 客戶。</p>';
+  $("dash-apps").innerHTML = pending.length ? pending.slice(0,10).map(a=>`<p><b>${esc(a.title)}</b> <span class="badge gold">${esc(a.status)}</span><br><span class="muted">${esc(a.customers?.company||"")}</span></p>`).join("") : '<p class="muted">沒有待處理申請。</p>';
+}
+$("dash-letters").addEventListener("click", async e=>{
+  const id = e.target.dataset?.letterSent; if(!id) return;
+  const {error} = await sb.from("customers").update({letter_status:"已寄出"}).eq("id",id);
+  if(error) return showMsg("app-msg",error.message);
+  const c = customers.find(x=>x.id===id);
+  await logActivity("聯絡信已寄出","customer",id,c?.company||"");
+  showMsg("app-msg","已標記為已寄出。",true); reloadAll();
+});
+function letterBadge(s){ return `<span class="badge ${s==="已寫好未寄出"?"gold":s==="已回覆"?"green":""}">${esc(s)}</span>`; }
+function renderCustomers(){
+  const q=$("cust-q").value.trim().toLowerCase(), pr=$("cust-priority").value, lt=$("cust-letter").value, st=$("cust-status").value;
+  const rows = customers.filter(c=>(!q || [c.company,c.contact_name,c.email].join(" ").toLowerCase().includes(q)) && (!pr || String(c.priority)===pr) && (!lt || c.letter_status===lt) && (!st || c.status===st));
+  $("cust-rows").innerHTML = rows.length ? rows.map(c=>`<tr>
+    <td><b>${esc(c.company)}</b><br><span class="muted">${esc(c.contact_name||"")} ${esc(c.email||"")}</span></td>
+    <td class="hide-m">${esc(c.country||"—")}<br><span class="muted">${esc(c.customer_type||"")}</span></td>
+    <td>${c.priority?`<span class="badge ${c.priority===1?"gold":""}">優先 ${c.priority}</span>`:"—"}</td>
+    <td>${letterBadge(c.letter_status)}</td>
+    <td class="hide-m">${esc(c.next_action||"—")}</td>
+    <td><span class="badge">${esc(c.status)}</span></td>
+    <td><div class="row-actions"><button data-cust-edit="${c.id}">編輯</button>${profile?.role==="admin"?`<button class="danger" data-cust-del="${c.id}">刪除</button>`:""}</div></td>
+  </tr>`).join("") : '<tr><td colspan="7" class="muted">沒有符合條件的客戶。</td></tr>';
+}
+["cust-q","cust-priority","cust-letter","cust-status"].forEach(id=>$(id).addEventListener("input",renderCustomers));
+function openCustomer(c){
+  $("cust-form-title").textContent = c ? "編輯客戶" : "新增客戶";
+  $("cf-id").value = c?.id||"";
+  ["company","contact_name","email","phone","country","customer_type","industry","next_action","contact_entry","notes"].forEach(f=>$("cf-"+f).value = c?.[f]||"");
+  $("cf-status").value = c?.status||"潛在客戶";
+  $("cf-priority").value = c?.priority||"";
+  $("cf-letter_status").value = c?.letter_status||"未寫";
+  $("cf-follow_up_date").value = c?.follow_up_date||"";
+  $("cust-modal").style.display="flex";
+}
+$("cust-new").addEventListener("click",()=>openCustomer(null));
+$("cust-rows").addEventListener("click", async e=>{
+  const editId=e.target.dataset?.custEdit, delId=e.target.dataset?.custDel;
+  if(editId) openCustomer(customers.find(c=>c.id===editId));
+  if(delId && confirm("確定刪除此客戶？其申請案件也會一併刪除。")){
+    const c=customers.find(x=>x.id===delId);
+    const {error}=await sb.from("customers").delete().eq("id",delId);
+    if(error) return showMsg("app-msg",error.message);
+    await logActivity("刪除客戶","customer",delId,c?.company||""); reloadAll();
+  }
+});
+$("cust-form").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const v=id=>$(id).value.trim()||null;
+  const payload={company:v("cf-company"),contact_name:v("cf-contact_name"),email:v("cf-email"),phone:v("cf-phone"),country:v("cf-country"),customer_type:v("cf-customer_type"),industry:v("cf-industry"),status:$("cf-status").value,priority:$("cf-priority").value?Number($("cf-priority").value):null,letter_status:$("cf-letter_status").value,follow_up_date:v("cf-follow_up_date"),contact_entry:v("cf-contact_entry"),next_action:v("cf-next_action"),notes:v("cf-notes")};
+  const id=$("cf-id").value;
+  const q = id ? sb.from("customers").update(payload).eq("id",id).select().single() : sb.from("customers").insert({...payload,created_by:user.id}).select().single();
+  const {data,error}=await q;
+  if(error) return showMsg("app-msg", error.code==="23505" ? "此 Email 已有其他客戶使用，不可重複。" : error.message);
+  await logActivity(id?"更新客戶":"建立客戶","customer",data.id,data.company);
+  $("cust-modal").style.display="none"; showMsg("app-msg","客戶已儲存。",true); reloadAll();
+});
+const FLOW={ "待審核":["審核中","已核准","已退回"], "審核中":["已核准","已退回"], "已核准":["已完成"], "已退回":["待審核"], "已完成":[] };
+function statusBadge(s){ return `<span class="badge ${s==="已核准"||s==="已完成"?"green":s==="已退回"?"red":s==="待審核"||s==="審核中"?"gold":""}">${esc(s)}</span>`; }
+function renderApplications(){
+  const q=$("app-q").value.trim().toLowerCase(), st=$("app-status").value;
+  const rows=applications.filter(a=>(!q||[a.title,a.customers?.company].join(" ").toLowerCase().includes(q))&&(!st||a.status===st));
+  $("app-rows").innerHTML = rows.length ? rows.map(a=>`<tr>
+    <td><b>${esc(a.title)}</b><br><span class="muted">${esc(a.spec||"")}</span></td>
+    <td>${esc(a.customers?.company||"—")}</td>
+    <td class="hide-m">${esc(a.app_type)}</td>
+    <td>${statusBadge(a.status)}</td>
+    <td class="hide-m">${fmtDate(a.created_at).slice(0,10)}</td>
+    <td><div class="row-actions">
+      ${(FLOW[a.status]||[]).map(n=>`<button data-app-flow="${a.id}" data-next="${n}">${n==="審核中"?"開始審核":n==="已核准"?"核准":n==="已退回"?"退回":n==="已完成"?"標記完成":"重新送審"}</button>`).join("")}
+      <button data-app-edit="${a.id}">編輯</button>
+    </div></td></tr>`).join("") : '<tr><td colspan="6" class="muted">沒有符合條件的申請案件。</td></tr>';
+}
+["app-q","app-status"].forEach(id=>$(id).addEventListener("input",renderApplications));
+function openApplication(a){
+  $("app-form-title").textContent = a ? "編輯申請" : "新增申請";
+  $("af-id").value=a?.id||"";
+  $("af-customer_id").innerHTML = customers.map(c=>`<option value="${c.id}">${esc(c.company)}</option>`).join("");
+  if(a) $("af-customer_id").value=a.customer_id;
+  $("af-app_type").value=a?.app_type||"液冷 CDU";
+  $("af-priority").value=a?.priority||"";
+  $("af-schedule").value=a?.schedule||""; $("af-title").value=a?.title||"";
+  $("af-spec").value=a?.spec||""; $("af-review_note").value=a?.review_note||"";
+  $("app-modal").style.display="flex";
+}
+$("app-new").addEventListener("click",()=>{
+  if(!customers.length) return showMsg("app-msg","請先建立客戶，再新增申請案件。");
+  openApplication(null);
+});
+$("app-rows").addEventListener("click", async e=>{
+  const editId=e.target.dataset?.appEdit, flowId=e.target.dataset?.appFlow, next=e.target.dataset?.next;
+  if(editId) openApplication(applications.find(a=>a.id===editId));
+  if(flowId && next){
+    const {error}=await sb.from("applications").update({status:next}).eq("id",flowId);
+    if(error) return showMsg("app-msg",error.message);
+    const a=applications.find(x=>x.id===flowId);
+    await logActivity("申請狀態變更","application",flowId,`${a?.title||""} → ${next}`);
+    showMsg("app-msg",`申請已更新為「${next}」。`,true); reloadAll();
+  }
+});
+$("app-form").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const v=id=>$(id).value.trim()||null;
+  const payload={customer_id:$("af-customer_id").value,app_type:$("af-app_type").value,priority:$("af-priority").value?Number($("af-priority").value):null,schedule:v("af-schedule"),title:v("af-title"),spec:v("af-spec"),review_note:v("af-review_note")};
+  const id=$("af-id").value;
+  const q=id?sb.from("applications").update(payload).eq("id",id).select().single():sb.from("applications").insert({...payload,created_by:user.id}).select().single();
+  const {data,error}=await q;
+  if(error) return showMsg("app-msg",error.message);
+  await logActivity(id?"更新申請":"建立申請","application",data.id,data.title);
+  $("app-modal").style.display="none"; showMsg("app-msg","申請已儲存。",true); reloadAll();
+});
+async function runSearch(){
+  const q=$("search-q").value.trim(); if(!q) return;
+  const like=`%${q.replace(/[%_]/g,"")}%`;
+  const [c,a]=await Promise.all([
+    sb.from("customers").select("*").or(`company.ilike.${like},contact_name.ilike.${like},email.ilike.${like},notes.ilike.${like}`).limit(50),
+    sb.from("applications").select("*, customers(company)").or(`title.ilike.${like},spec.ilike.${like}`).limit(50),
+  ]);
+  $("search-customers").innerHTML = c.data?.length ? c.data.map(x=>`<p><b>${esc(x.company)}</b> ${letterBadge(x.letter_status)}<br><span class="muted">${esc(x.next_action||"")}</span></p>`).join("") : '<p class="muted">無結果。</p>';
+  $("search-apps").innerHTML = a.data?.length ? a.data.map(x=>`<p><b>${esc(x.title)}</b> ${statusBadge(x.status)}<br><span class="muted">${esc(x.customers?.company||"")}</span></p>`).join("") : '<p class="muted">無結果。</p>';
+}
+$("search-btn").addEventListener("click",runSearch);
+$("search-q").addEventListener("keydown",e=>{ if(e.key==="Enter") runSearch(); });
+async function renderActivity(){
+  const {data,error}=await sb.from("activity_log").select("*").order("created_at",{ascending:false}).limit(100);
+  if(error) return;
+  $("activity-rows").innerHTML=(data||[]).map(r=>`<tr><td>${fmtDate(r.created_at)}</td><td>${esc(r.actor_name||"—")}</td><td>${esc(r.action)}</td><td>${esc(r.detail||"")}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">尚無活動紀錄。</td></tr>';
+  $("dash-activity").innerHTML=(data||[]).slice(0,6).map(r=>`<p>${esc(r.action)}<br><span class="muted">${esc(r.detail||"")}・${fmtDate(r.created_at)}</span></p>`).join("") || '<p class="muted">尚無活動紀錄。</p>';
+}
+init();
+</script>
+</body>
+</html>
