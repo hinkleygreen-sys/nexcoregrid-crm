@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NexCoreGrid 客戶需求詢問</title>
+<style>
+:root{--teal:#0b5563;--teal2:#0e7490;--gold:#c9a227;--bg:#f4f7f8;--card:#fff;--text:#16323a;--muted:#64748b;--border:#dbe5e8;--danger:#b91c1c;--ok:#15803d}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC","Noto Sans JP","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text)}
+html[lang="ja"] body{font-family:"Noto Sans JP","Noto Sans TC",sans-serif}
+header{background:var(--teal);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.logo{font-weight:900;letter-spacing:.12em;font-size:20px}.logo span{color:var(--gold)}
+.logo small{display:block;letter-spacing:.3em;font-weight:500;font-size:10px}
+.lang-switch{display:flex;gap:6px}
+.lang-switch button{cursor:pointer;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:8px;padding:7px 14px;font-size:14px}
+.lang-switch button.active{background:#fff;color:var(--teal);font-weight:700}
+main{max-width:860px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:8px 0 4px}.sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 14px;color:var(--teal);border-left:4px solid var(--gold);padding-left:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr}}
+.field{margin-bottom:14px}.field.full{grid-column:1/-1}
+label{font-size:13px;color:var(--muted);display:block;margin:0 0 5px}
+label .req{color:var(--danger)}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:15px;background:#fff;color:var(--text)}
+textarea{min-height:90px;resize:vertical}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:7px 13px;font-size:14px;color:var(--text);cursor:pointer;margin:0}
+.checks input{width:auto}
+.checks label:has(input:checked){background:#e0f2f7;border-color:var(--teal2);color:var(--teal);font-weight:600}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.consent input{width:auto;margin-top:3px}
+button.submit{width:100%;background:var(--teal);color:#fff;border:none;border-radius:10px;padding:15px;font-size:16px;font-weight:700;cursor:pointer}
+button.submit:disabled{opacity:.55;cursor:wait}
+.msg{padding:13px 15px;border-radius:10px;margin-bottom:16px;font-size:15px;display:none}
+.msg.err{background:#fee2e2;color:var(--danger);display:block}
+.msg.ok{background:#dcfce7;color:var(--ok);display:block}
+.hp{position:absolute;left:-9999px;top:-9999px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">NEXCORE<span>GRID</span><small>LIQUID COOLING · BESS · GPU CLOUD</small></div>
+  <div class="lang-switch" role="group" aria-label="Language">
+    <button type="button" data-lang="zh">中文</button>
+    <button type="button" data-lang="ja">日本語</button>
+    <button type="button" data-lang="en">English</button>
+  </div>
+</header>
+
+<main>
+  <h1 data-i18n="title"></h1>
+  <p class="sub" data-i18n="subtitle"></p>
+  <div id="form-msg" class="msg"></div>
+
+  <form id="inquiry-form" novalidate>
+    <input class="hp" type="text" id="f-website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <section class="card">
+      <h2 data-i18n="secA"></h2>
+      <div class="form-grid">
+        <div class="field"><label><span data-i18n="company"></span> <span class="req">*</span></label><input id="f-company" required></div>
+        <div class="field"><label><span data-i18n="contact"></span> <span class="req">*</span></label><input id="f-contact" required></div>
+        <div class="field"><label><span data-i18n="email"></span> <span class="req">*</span></label><input id="f-email" type="email" required></div>
+        <div class="field"><label data-i18n="phone"></label><input id="f-phone" type="tel"></div>
+        <div class="field"><label data-i18n="country"></label><input id="f-country"></div>
+        <div class="field"><label data-i18n="city"></label><input id="f-city"></div>
+        <div class="field"><label data-i18n="prefLang"></label>
+          <select id="f-pref-lang">
+            <option value="zh">中文</option><option value="ja">日本語</option><option value="en">English</option>
+          </select></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="secB"></h2>
+      <div class="form-grid">
+        <div class="field"><label data-i18n="industry"></label><select id="f-industry"></select></div>
+        <div class="field"><label data-i18n="companySize"></label><select id="f-company-size"></select></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="secC"></h2>
+      <div class="field"><label data-i18n="needType"></label><div class="checks" id="f-need-types"></div></div>
+      <div class="field"><label data-i18n="usage"></label><div class="checks" id="f-usage"></div></div>
+      <div class="form-grid">
+        <div class="field"><label data-i18n="users"></label><input id="f-users"></div>
+        <div class="field"><label data-i18n="scale"></label><input id="f-scale"></div>
+        <div class="field"><label data-i18n="timeline"></label><select id="f-timeline"></select></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="secD"></h2>
+      <div class="form-grid">
+        <div class="field"><label data-i18n="greenStatus"></label><select id="f-green-status"></select></div>
+        <div class="field"><label data-i18n="greenRatio"></label><input id="f-green-ratio"></div>
+        <div class="field full"><label data-i18n="greenSource"></label><div class="checks" id="f-green-source"></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="secE"></h2>
+      <div class="field"><label data-i18n="notes"></label><textarea id="f-notes"></textarea></div>
+      <label class="consent"><input type="checkbox" id="f-consent" required><span data-i18n="consent"></span></label>
+    </section>
+
+    <button class="submit" type="submit" id="submit-btn"></button>
+  </form>
+</main>
+<footer>NexCoreGrid · ai.rax@nexcoregrid.com · +886 976-855-137</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const I18N = {
+zh:{htmlLang:"zh-Hant",docTitle:"NexCoreGrid 客戶需求詢問",
+ title:"客戶需求詢問表單",subtitle:"請填寫您的需求，我們會盡快與您聯絡。標示 * 為必填。",
+ secA:"A 基本資料",secB:"B 公司與產業",secC:"C 使用需求",secD:"D 綠電",secE:"E 補充說明",
+ company:"公司名稱",contact:"聯絡人",email:"Email",phone:"電話",country:"國家／地區",city:"城市",prefLang:"偏好聯絡語言",
+ industry:"產業別",companySize:"公司規模（員工人數）",
+ needType:"需求類型（可複選）",usage:"使用方向（可複選）",users:"使用人數",scale:"預估規模（電力／GPU／機櫃／儲能）",timeline:"期望時程",
+ greenStatus:"是否具備綠電",greenSource:"綠電來源（可複選）",greenRatio:"綠電比例／目標",
+ notes:"補充說明（現有設備、主要痛點等）",
+ consent:"我同意 NexCoreGrid 使用上述資料與我聯絡並提供相關資訊。",
+ submit:"送出詢問",sending:"送出中…",
+ ok:"謝謝您的詢問，我們已收到，將盡快與您聯絡。",
+ errRequired:"請填寫必填欄位（公司、聯絡人、Email）並勾選同意。",
+ errEmail:"Email 格式不正確，請確認。",
+ errFail:"送出失敗，請稍後再試，或直接來信 ai.rax@nexcoregrid.com。",
+ phUsers:"例如 50、100-200",phScale:"例如 5MW、256 GPU、100MWh",phRatio:"例如 30%、目標 RE100",
+ industryOpts:[["","請選擇"],["ai_cloud","AI／雲端"],["data_center","資料中心"],["semiconductor","半導體"],["telecom","電信"],["finance","金融"],["energy","能源"],["manufacturing","製造"],["government","政府／公部門"],["other","其他"]],
+ sizeOpts:[["","請選擇"],["1-50","1–50 人"],["51-200","51–200 人"],["201-1000","201–1,000 人"],["1001-5000","1,001–5,000 人"],["5000+","5,000 人以上"]],
+ needOpts:[["cdu","液冷 CDU"],["bess","BESS 儲能"],["gpu_cloud","GPU 雲端"],["data_center","資料中心建置／合作"],["green_power","綠電方案"],["other","其他"]],
+ usageOpts:[["ai_training","AI 訓練"],["ai_inference","AI 推論"],["hpc","HPC 高效能運算"],["backup_power","備援電力"],["peak_shaving","削峰填谷"],["other","其他"]],
+ timelineOpts:[["","請選擇"],["immediate","立即"],["3m","3 個月內"],["6m","6 個月內"],["12m","12 個月內"],["undecided","尚未決定"]],
+ greenOpts:[["","請選擇"],["have","已具備"],["planning","規劃中"],["none","尚未具備"],["unsure","不確定"]],
+ sourceOpts:[["solar","自建太陽能"],["wind","風力"],["hydro","水力"],["ppa","綠電 PPA"],["certificate","綠電憑證"],["other","其他"]]},
+ja:{htmlLang:"ja",docTitle:"NexCoreGrid お問い合わせ",
+ title:"お問い合わせフォーム",subtitle:"ご要望をご記入ください。担当者より折り返しご連絡いたします。* は必須項目です。",
+ secA:"A 基本情報",secB:"B 会社・業種",secC:"C ご要望",secD:"D 再生可能エネルギー",secE:"E 補足",
+ company:"会社名",contact:"ご担当者名",email:"メールアドレス",phone:"電話番号",country:"国／地域",city:"都市",prefLang:"希望連絡言語",
+ industry:"業種",companySize:"会社規模（従業員数）",
+ needType:"ご要望の種類（複数選択可）",usage:"用途（複数選択可）",users:"利用人数",scale:"想定規模（電力／GPU／ラック／蓄電容量）",timeline:"希望時期",
+ greenStatus:"再エネ電力の有無",greenSource:"再エネの調達方法（複数選択可）",greenRatio:"再エネ比率／目標",
+ notes:"補足（既存設備、課題など）",
+ consent:"NexCoreGrid が上記情報を連絡および情報提供のために使用することに同意します。",
+ submit:"送信する",sending:"送信中…",
+ ok:"お問い合わせありがとうございます。受付が完了しました。担当者よりご連絡いたします。",
+ errRequired:"必須項目（会社名、ご担当者名、メールアドレス）の入力と同意チェックをお願いいたします。",
+ errEmail:"メールアドレスの形式をご確認ください。",
+ errFail:"送信に失敗しました。時間をおいて再度お試しいただくか、ai.rax@nexcoregrid.com までご連絡ください。",
+ phUsers:"例：50、100-200",phScale:"例：5MW、256 GPU、100MWh",phRatio:"例：30%、RE100目標",
+ industryOpts:[["","選択してください"],["ai_cloud","AI／クラウド"],["data_center","データセンター"],["semiconductor","半導体"],["telecom","通信"],["finance","金融"],["energy","エネルギー"],["manufacturing","製造"],["government","政府／公共"],["other","その他"]],
+ sizeOpts:[["","選択してください"],["1-50","1–50名"],["51-200","51–200名"],["201-1000","201–1,000名"],["1001-5000","1,001–5,000名"],["5000+","5,000名以上"]],
+ needOpts:[["cdu","液冷 CDU"],["bess","BESS 蓄電"],["gpu_cloud","GPU クラウド"],["data_center","データセンター構築／連携"],["green_power","再エネ電力ソリューション"],["other","その他"]],
+ usageOpts:[["ai_training","AI 学習"],["ai_inference","AI 推論"],["hpc","HPC"],["backup_power","バックアップ電源"],["peak_shaving","ピークカット"],["other","その他"]],
+ timelineOpts:[["","選択してください"],["immediate","すぐに"],["3m","3か月以内"],["6m","6か月以内"],["12m","12か月以内"],["undecided","未定"]],
+ greenOpts:[["","選択してください"],["have","導入済み"],["planning","計画中"],["none","未導入"],["unsure","不明"]],
+ sourceOpts:[["solar","自社太陽光"],["wind","風力"],["hydro","水力"],["ppa","再エネ PPA"],["certificate","再エネ証書"],["other","その他"]]},
+en:{htmlLang:"en",docTitle:"NexCoreGrid Inquiry",
+ title:"Customer Inquiry Form",subtitle:"Tell us about your needs and we will get back to you soon. Fields marked * are required.",
+ secA:"A Basic Information",secB:"B Company & Industry",secC:"C Your Needs",secD:"D Green Power",secE:"E Additional Notes",
+ company:"Company",contact:"Contact Person",email:"Email",phone:"Phone",country:"Country / Region",city:"City",prefLang:"Preferred Language",
+ industry:"Industry",companySize:"Company Size (employees)",
+ needType:"Need Type (multiple)",usage:"Usage Direction (multiple)",users:"Number of Users",scale:"Estimated Scale (power / GPUs / racks / storage)",timeline:"Timeline",
+ greenStatus:"Green Power Status",greenSource:"Green Power Source (multiple)",greenRatio:"Green Power Ratio / Target",
+ notes:"Notes (existing equipment, key challenges, etc.)",
+ consent:"I agree that NexCoreGrid may use the above information to contact me and provide relevant information.",
+ submit:"Submit Inquiry",sending:"Submitting…",
+ ok:"Thank you. Your inquiry has been received and we will contact you soon.",
+ errRequired:"Please fill in the required fields (company, contact, email) and check the consent box.",
+ errEmail:"Please check the email format.",
+ errFail:"Submission failed. Please try again later, or email ai.rax@nexcoregrid.com.",
+ phUsers:"e.g. 50, 100-200",phScale:"e.g. 5MW, 256 GPUs, 100MWh",phRatio:"e.g. 30%, RE100 target",
+ industryOpts:[["","Please select"],["ai_cloud","AI / Cloud"],["data_center","Data Center"],["semiconductor","Semiconductor"],["telecom","Telecom"],["finance","Finance"],["energy","Energy"],["manufacturing","Manufacturing"],["government","Government / Public"],["other","Other"]],
+ sizeOpts:[["","Please select"],["1-50","1–50"],["51-200","51–200"],["201-1000","201–1,000"],["1001-5000","1,001–5,000"],["5000+","5,000+"]],
+ needOpts:[["cdu","Liquid Cooling CDU"],["bess","BESS"],["gpu_cloud","GPU Cloud"],["data_center","Data Center Build / Partnership"],["green_power","Green Power Solution"],["other","Other"]],
+ usageOpts:[["ai_training","AI Training"],["ai_inference","AI Inference"],["hpc","HPC"],["backup_power","Backup Power"],["peak_shaving","Peak Shaving"],["other","Other"]],
+ timelineOpts:[["","Please select"],["immediate","Immediately"],["3m","Within 3 months"],["6m","Within 6 months"],["12m","Within 12 months"],["undecided","Undecided"]],
+ greenOpts:[["","Please select"],["have","Already have"],["planning","Planning"],["none","Not yet"],["unsure","Not sure"]],
+ sourceOpts:[["solar","On-site Solar"],["wind","Wind"],["hydro","Hydro"],["ppa","Green PPA"],["certificate","Green Certificates"],["other","Other"]]}
+};
+
+let lang = new URLSearchParams(location.search).get("lang");
+if (!I18N[lang]) lang = (navigator.language||"zh").startsWith("ja") ? "ja" : (navigator.language||"zh").startsWith("en") ? "en" : "zh";
+const $ = id => document.getElementById(id);
+
+function fillSelect(el, opts){ const v = el.value; el.innerHTML = opts.map(([val,label])=>`<option value="${val}">${label}</option>`).join(""); el.value = v; }
+function fillChecks(el, opts){ const checked = new Set([...el.querySelectorAll("input:checked")].map(i=>i.value));
+  el.innerHTML = opts.map(([val,label])=>`<label><input type="checkbox" value="${val}"${checked.has(val)?" checked":""}>${label}</label>`).join(""); }
+
+function setLang(l){
+  lang = l; const t = I18N[l];
+  document.documentElement.lang = t.htmlLang; document.title = t.docTitle;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t[el.dataset.i18n] || "");
+  document.querySelectorAll(".lang-switch button").forEach(b => b.classList.toggle("active", b.dataset.lang === l));
+  fillSelect($("f-industry"), t.industryOpts);
+  fillSelect($("f-company-size"), t.sizeOpts);
+  fillSelect($("f-timeline"), t.timelineOpts);
+  fillSelect($("f-green-status"), t.greenOpts);
+  fillChecks($("f-need-types"), t.needOpts);
+  fillChecks($("f-usage"), t.usageOpts);
+  fillChecks($("f-green-source"), t.sourceOpts);
+  $("f-users").placeholder = t.phUsers; $("f-scale").placeholder = t.phScale; $("f-green-ratio").placeholder = t.phRatio;
+  $("f-pref-lang").value = l;
+  $("submit-btn").textContent = t.submit;
+}
+document.querySelectorAll(".lang-switch button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+setLang(lang);
+
+function showMsg(kind, text){ const m = $("form-msg"); m.className = "msg " + kind; m.textContent = text; m.scrollIntoView({behavior:"smooth", block:"center"}); }
+const val = id => $(id).value.trim() || null;
+const checkedVals = id => [...$(id).querySelectorAll("input:checked")].map(i => i.value);
+
+$("inquiry-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const t = I18N[lang];
+  if ($("f-website").value) { showMsg("ok", t.ok); return; }
+  const company = val("f-company"), contact = val("f-contact"), email = val("f-email");
+  if (!company || !contact || !email || !$("f-consent").checked) { showMsg("err", t.errRequired); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showMsg("err", t.errEmail); return; }
+
+  const btn = $("submit-btn"); btn.disabled = true; btn.textContent = t.sending;
+  try {
+    const cfg = window.NCG_CONFIG || {};
+    const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    const { error } = await sb.from("inquiries").insert({
+      company, contact_name: contact, email,
+      phone: val("f-phone"), country: val("f-country"), city: val("f-city"),
+      preferred_language: $("f-pref-lang").value, form_language: lang,
+      industry: val("f-industry"), company_size: val("f-company-size"),
+      need_types: checkedVals("f-need-types"), usage_directions: checkedVals("f-usage"),
+      users: val("f-users"), scale: val("f-scale"), timeline: val("f-timeline"),
+      green_power_status: val("f-green-status"),
+      green_power_source: checkedVals("f-green-source").join(",") || null,
+      green_power_ratio: val("f-green-ratio"),
+      notes: val("f-notes"), consent: true
+    });
+    if (error) throw error;
+    showMsg("ok", t.ok);
+    e.target.reset(); setLang(lang);
+  } catch (err) {
+    console.error(err); showMsg("err", t.errFail);
+  } finally {
+    btn.disabled = false; btn.textContent = t.submit;
+  }
+});
+</script>
+</body>
+</html>
