@@ -39,7 +39,7 @@ button.submit:disabled{opacity:.55;cursor:wait}
 .hp{position:absolute;left:-9999px;top:-9999px}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 30px}
 </style>
-</head>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b5563"><link rel="apple-touch-icon" href="icon.svg"></head>
 <body>
 <header>
   <div class="logo">NEXCORE<span>GRID</span><small>LIQUID COOLING · BESS · GPU CLOUD</small></div>
@@ -250,5 +250,5 @@ $("inquiry-form").addEventListener("submit", async e => {
   }
 });
 </script>
-</body>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script></body>
 </html>

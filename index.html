@@ -29,7 +29,7 @@ th{color:var(--muted);font-size:12px}.badge{display:inline-block;padding:2px 9px
 .msg.err{background:#fee2e2;color:var(--danger);display:block}.msg.ok{background:#dcfce7;color:var(--ok);display:block}
 .muted{color:var(--muted);font-size:13px}.row-actions{display:flex;gap:6px;flex-wrap:wrap}.row-actions button{padding:5px 10px;font-size:13px}
 </style>
-</head>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b5563"><link rel="apple-touch-icon" href="icon.svg"></head>
 <body>
 <section id="login-view">
   <div class="card">
@@ -425,5 +425,5 @@ async function renderActivity(){
 }
 init();
 </script>
-</body>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script></body>
 </html>
