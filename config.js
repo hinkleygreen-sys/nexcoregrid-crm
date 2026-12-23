@@ -7,6 +7,6 @@
 // 注意：絕對不要把 service_role / secret key 放在這裡或任何前端程式碼中。
 // ============================================================
 window.NCG_CONFIG = {
-  SUPABASE_URL: "https://YOUR-PROJECT-REF.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR-ANON-PUBLISHABLE-KEY",
+  SUPABASE_URL: "https://gdrbhgaywsrcceuxdhvz.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_Pgq2rKDZDvTkq2vfyoASow_PkoF0HYh",
 };
