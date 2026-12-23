@@ -53,6 +53,7 @@ th{color:var(--muted);font-size:12px}.badge{display:inline-block;padding:2px 9px
       <button data-tab="customers">客戶</button>
       <button data-tab="applications">申請案件</button>
       <button data-tab="search">快速查詢</button>
+      <button data-tab="inquiries">詢問收件匣 <span id="inq-count" class="badge gold" style="display:none"></span></button>
       <button data-tab="activity">活動紀錄</button>
     </nav>
     <div style="display:flex;gap:8px;align-items:center">
@@ -105,6 +106,15 @@ th{color:var(--muted);font-size:12px}.badge{display:inline-block;padding:2px 9px
         <div class="card"><h2>公司</h2><div id="search-customers"></div></div>
         <div class="card"><h2>申請案件</h2><div id="search-apps"></div></div>
       </div>
+    </div>
+    <div class="tab" id="tab-inquiries" style="display:none">
+      <h1>詢問收件匣</h1>
+      <p class="muted">客戶從線上表單送出的詢問。點卡片看詳情，可改狀態、加備註、一鍵轉成客戶。</p>
+      <div class="toolbar">
+        <input id="inq-q" placeholder="搜尋公司／聯絡人／Email">
+        <select id="inq-status"><option value="">全部狀態</option><option>新詢問</option><option>已聯絡</option><option>洽談中</option><option>已轉客戶</option><option>已結案</option><option>無效</option></select>
+      </div>
+      <div id="inq-list"></div>
     </div>
     <div class="tab" id="tab-activity" style="display:none">
       <h1>活動紀錄</h1>
@@ -166,7 +176,7 @@ th{color:var(--muted);font-size:12px}.badge{display:inline-block;padding:2px 9px
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let sb = null, user = null, profile = null, customers = [], applications = [];
+let sb = null, user = null, profile = null, customers = [], applications = [], inquiries = [];
 function showMsg(id, text, ok=false){ const el=$(id); el.textContent=text; el.className="msg "+(ok?"ok":"err"); if(ok) setTimeout(()=>el.className="msg",3500); }
 function fmtDate(s){ return s ? new Date(s).toLocaleString("zh-TW",{hour12:false}) : ""; }
 async function logActivity(action, entityType, entityId, detail){
@@ -199,14 +209,15 @@ async function enterApp(u){
   await reloadAll();
 }
 async function reloadAll(){
-  const [c,a] = await Promise.all([
+  const [c,a,iq] = await Promise.all([
     sb.from("customers").select("*").order("priority",{ascending:true,nullsFirst:false}).order("company"),
     sb.from("applications").select("*, customers(company)").order("created_at",{ascending:false}),
+    sb.from("inquiries").select("*").order("created_at",{ascending:false}),
   ]);
   if(c.error) return showMsg("app-msg","讀取客戶失敗："+c.error.message);
   if(a.error) return showMsg("app-msg","讀取申請失敗："+a.error.message);
-  customers = c.data||[]; applications = a.data||[];
-  renderDashboard(); renderCustomers(); renderApplications(); renderActivity();
+  customers = c.data||[]; applications = a.data||[]; inquiries = iq.data||[];
+  renderDashboard(); renderCustomers(); renderApplications(); renderInquiries(); renderActivity();
 }
 $("main-nav").addEventListener("click", e=>{
   const btn = e.target.closest("button[data-tab]"); if(!btn) return;
@@ -345,6 +356,67 @@ function runSearch(){
 }
 $("search-btn").addEventListener("click",runSearch);
 $("search-q").addEventListener("input",runSearch);
+
+const NEED_LABEL={cdu:"液冷 CDU",bess:"BESS 儲能",gpu_cloud:"GPU 雲端",data_center:"資料中心",green_power:"綠電",other:"其他"};
+const INQ_FLOW={"新詢問":["已聯絡","無效"],"已聯絡":["洽談中","已結案","無效"],"洽談中":["已結案"],"已轉客戶":["已結案"],"已結案":[],"無效":["新詢問"]};
+function inqBadge(s){return `<span class="badge ${s==="新詢問"?"gold":s==="已轉客戶"?"green":s==="無效"?"red":""}">${esc(s)}</span>`;}
+function renderInquiries(){
+  const fresh=inquiries.filter(i=>i.status==="新詢問").length;
+  const badge=$("inq-count"); badge.textContent=fresh; badge.style.display=fresh?"inline-block":"none";
+  const q=$("inq-q").value.trim().toLowerCase(), st=$("inq-status").value;
+  const rows=inquiries.filter(i=>(!q||[i.company,i.contact_name,i.email].join(" ").toLowerCase().includes(q))&&(!st||i.status===st));
+  $("inq-list").innerHTML=rows.length?rows.map(i=>`<div class="card" style="margin-bottom:12px">
+    <b style="font-size:16px">${esc(i.company)}</b> ${inqBadge(i.status)}
+    <span class="muted">${fmtDate(i.created_at)}</span><br>
+    <span class="muted">${esc(i.contact_name||"")}・${esc(i.email||"")}・${esc(i.phone||"")}・${esc(i.country||"")} ${esc(i.city||"")}</span><br>
+    需求：${(i.need_types||[]).map(n=>NEED_LABEL[n]||n).join("、")||"—"}｜規模：${esc(i.scale||"—")}｜時程：${esc(i.timeline||"—")}｜綠電：${esc(i.green_power_status||"—")}
+    ${i.notes?`<br>備註：${esc(i.notes)}`:""}
+    ${i.internal_note?`<br><span class="muted">內部備註：${esc(i.internal_note)}</span>`:""}
+    <div class="row-actions" style="margin-top:10px">
+      ${(INQ_FLOW[i.status]||[]).map(n=>`<button data-inq-flow="${i.id}" data-next="${n}">標記${n}</button>`).join("")}
+      ${i.status!=="已轉客戶"?`<button class="primary" data-inq-convert="${i.id}">一鍵轉成客戶</button>`:""}
+      <button data-inq-note="${i.id}">加備註</button>
+      ${profile?.role==="admin"?`<button class="danger" data-inq-del="${i.id}">刪除</button>`:""}
+    </div></div>`).join(""):'<p class="muted">沒有詢問。客戶填表後會出現在這裡。</p>';
+}
+["inq-q","inq-status"].forEach(id=>$(id).addEventListener("input",renderInquiries));
+$("inq-list").addEventListener("click",async e=>{
+  const d=e.target.dataset||{};
+  if(d.inqFlow){
+    const {error}=await sb.from("inquiries").update({status:d.next}).eq("id",d.inqFlow);
+    if(error)return showMsg("app-msg",error.message);
+    const i=inquiries.find(x=>x.id===d.inqFlow);
+    await logActivity("詢問狀態變更","inquiry",d.inqFlow,`${i?.company||""} → ${d.next}`);
+    showMsg("app-msg",`詢問已更新為「${d.next}」。`,true);reloadAll();
+  }
+  if(d.inqNote){
+    const i=inquiries.find(x=>x.id===d.inqNote);
+    const note=prompt("內部備註",i?.internal_note||""); if(note===null)return;
+    const {error}=await sb.from("inquiries").update({internal_note:note}).eq("id",d.inqNote);
+    if(error)return showMsg("app-msg",error.message);
+    showMsg("app-msg","備註已儲存。",true);reloadAll();
+  }
+  if(d.inqDel&&confirm("確定刪除此詢問？")){
+    const {error}=await sb.from("inquiries").delete().eq("id",d.inqDel);
+    if(error)return showMsg("app-msg",error.message);
+    showMsg("app-msg","詢問已刪除。",true);reloadAll();
+  }
+  if(d.inqConvert){
+    const i=inquiries.find(x=>x.id===d.inqConvert); if(!i)return;
+    if(!confirm(`將「${i.company}」轉成客戶？`))return;
+    const dup=customers.find(c=>c.email&&i.email&&c.email.toLowerCase()===i.email.toLowerCase());
+    let custId=dup?.id;
+    if(!custId){
+      const {data,error}=await sb.from("customers").insert({company:i.company,contact_name:i.contact_name,email:i.email,phone:i.phone,country:i.country,status:"聯絡中",letter_status:"未寫",next_action:"回覆線上詢問",notes:`來自線上詢問表單。需求：${(i.need_types||[]).join(",")} 規模：${i.scale||""} 時程：${i.timeline||""} ${i.notes||""}`,created_by:user.id}).select().single();
+      if(error)return showMsg("app-msg",error.message);
+      custId=data.id;
+    }
+    const {error:e2}=await sb.from("inquiries").update({status:"已轉客戶",customer_id:custId}).eq("id",i.id);
+    if(e2)return showMsg("app-msg",e2.message);
+    await logActivity("詢問轉客戶","inquiry",i.id,i.company);
+    showMsg("app-msg",dup?"已連結到既有客戶。":"已轉成客戶，可在客戶頁查看。",true);reloadAll();
+  }
+});
 async function renderActivity(){
   const {data,error}=await sb.from("activity_log").select("*").order("created_at",{ascending:false}).limit(100);
   if(error) return;
